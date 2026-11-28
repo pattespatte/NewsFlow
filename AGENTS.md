@@ -17,17 +17,17 @@ Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui 
 | Type check | `bunx tsc --noEmit` | Required. The build skips type checking (`typescript.ignoreBuildErrors` in `next.config.ts`). |
 | Build | `bun run build` | Produces a standalone server in `.next/standalone/`. |
 | Serve the build | `bun run start` | Runs `.next/standalone/server.js` with Bun. |
-| Lint | `bun run lint` | Broken. ESLint 10 needs an `eslint.config.*` file and the repo has none. |
+| Lint | `bun run lint` | Flat config in `eslint.config.mjs`. It passes with one known warning (`<img>` in `ArticleCard.tsx`). ESLint is pinned to 9 because `eslint-plugin-react` does not run on 10. Keep `eslint` below 10 when updating dependencies. |
 
-There is no test suite. A change is verified by a clean type check, a passing build and checking the behavior in a browser. To inspect one feed without the UI, run `curl 'localhost:3000/api/rss?source=<sourceId>'`.
+There is no test suite. A change is verified by a clean lint, a clean type check, a passing build and checking the behavior in a browser. To inspect one feed without the UI, run `curl 'localhost:3000/api/rss?source=<sourceId>'`.
 
 ## Architecture
 
 - `src/app/page.tsx` is a `'use client'` component that owns all app state with plain hooks. There is no state library.
 - On load the page shows articles cached in localStorage, then calls `GET /api/rss?source=<id>` for every feed (in batches of six, rendered as they arrive), then `POST /api/og-image` to fill in missing images.
 - `src/components/SourceCarousel.tsx` shows one source per horizontal slide and keeps the active source in sync with the tabs and the `?source=` URL parameter.
-- `src/app/api/` is server-only. `rss/route.ts` fetches feeds behind a 5-minute in-memory cache. `og-image/route.ts` scrapes `og:image` tags from article pages.
-- `src/lib/sources.ts` holds `NEWS_SOURCES`, the single list of feeds. Source ids appear in `?source=` URLs and in localStorage, so treat them as stable and never rename one.
+- `src/app/api/` is server-only. `rss/route.ts` fetches feeds behind a 5-minute in-memory cache. `og-image/route.ts` scrapes `og:image` tags from article pages. It is reachable by anyone, so it only fetches URLs that pass `isAllowedArticleUrl` in `src/lib/og-image.ts`: article domains derived from the feed URLs plus each source's `linkDomains`. Never make it fetch an arbitrary URL.
+- `src/lib/sources.ts` holds `NEWS_SOURCES`, the single list of feeds. Source ids appear in `?source=` URLs and in localStorage, so treat them as stable and never rename one. Set `linkDomains` when a feed serves articles from a different domain than its feed URL, for example `bbc.co.uk` for a feed on `feeds.bbci.co.uk`.
 - `src/lib/rss.ts` parses feed XML with regex, with no parser dependency, and applies per-source image URL fixes.
 - `src/lib/constants.ts` holds tunables (`RSS_CONSTANTS`), `API_URL` and the localStorage key names. Shared types live in `src/types/article.ts`.
 - `public/sw.js` is the service worker. It must stay network-only for `/api/`, because caching API responses there previously fought the localStorage cache and made the page flicker. Bump `CACHE_NAME` whenever its caching behavior changes.
@@ -45,7 +45,7 @@ The same push runs `.github/workflows/deploy.yml`, which deletes `src/app/api` a
 ## Conventions
 
 - Imports use the `@/` alias for `src/`.
-- Styling is Tailwind utility classes over theme tokens such as `bg-background` and `text-muted-foreground`, all defined in `src/app/globals.css`. `tailwind.config.ts` is not loaded, so its `tailwindcss-animate` plugin is inactive and the `animate-in` classes in components do nothing.
+- Styling is Tailwind utility classes over theme tokens such as `bg-background` and `text-muted-foreground`, all defined in `src/app/globals.css`, which loads `tailwind.config.ts` through `@config` for the `tailwindcss-animate` plugin behind the `animate-in` and `animate-out` classes. If `animate-*` classes stop producing CSS, check that `@config` line first.
 - shadcn/ui primitives live in `src/components/ui/` and are configured in `components.json`.
 - Avoid adding dependencies.
 - Commit messages follow `type(scope): lowercase description`, for example `feat(sources): add Axios news source`.
@@ -53,6 +53,6 @@ The same push runs `.github/workflows/deploy.yml`, which deletes `src/app/api` a
 
 ## Documentation
 
-`README.md` is partly out of date. It describes "Load more" pagination and a file tree that predate `SourceCarousel`, `SourceFilter`, `src/lib/cache.ts` and `api/og-image`. Treat `src/` as the source of truth.
+`README.md` has a file tree and a source list that go stale when files or feeds are added. Treat `src/` as the source of truth.
 
-Update this file whenever one of the commands, architectural facts or conventions above changes.
+Update this file and `README.md` whenever one of the commands, architectural facts or conventions above changes.
