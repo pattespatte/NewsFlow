@@ -320,6 +320,8 @@ html {
   transition: transform 250ms ease-out !important;
 }
 
-.group:hover .article-card-image {
+/* Scoped to the card itself: a `.group:hover` selector here would also match
+   every card inside a hovered ancestor that uses the `group` class. */
+.article-card:hover .article-card-image {
   transform: scale(1.05);
 }

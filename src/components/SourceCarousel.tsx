@@ -88,15 +88,17 @@ export function SourceCarousel({
     [activeIndex, sources, onSourceChange],
   );
 
+  // Named group: an unnamed `group` here would also trigger every card's own
+  // group-hover styles, since group-hover matches any hovered .group ancestor.
   return (
-    <div className="relative group">
+    <div className="relative group/carousel">
       {/* Left arrow — desktop only */}
       {activeIndex > 0 && (
         <button
           onClick={() => navigate(-1)}
           className="hidden md:flex absolute left-0 top-0 bottom-0 z-10 w-14 items-center justify-center
                      bg-gradient-to-r from-background/80 to-transparent
-                     opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-pointer"
+                     opacity-0 group-hover/carousel:opacity-100 transition-opacity duration-200 cursor-pointer"
           aria-label="Previous source"
         >
           <ChevronLeft className="w-8 h-8 text-muted-foreground" />
@@ -109,7 +111,7 @@ export function SourceCarousel({
           onClick={() => navigate(1)}
           className="hidden md:flex absolute right-0 top-0 bottom-0 z-10 w-14 items-center justify-center
                      bg-gradient-to-l from-background/80 to-transparent
-                     opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-pointer"
+                     opacity-0 group-hover/carousel:opacity-100 transition-opacity duration-200 cursor-pointer"
           aria-label="Next source"
         >
           <ChevronRight className="w-8 h-8 text-muted-foreground" />
