@@ -10,23 +10,6 @@ export const revalidate = 0;
 // Use constants from @/lib/constants
 const { CACHE_TTL, FETCH_TIMEOUT, MIN_XML_LENGTH, MAX_ARTICLES } = RSS_CONSTANTS;
 
-const PROMO_PATTERNS = [
-  /\bpromo\s+code/i,
-  /\bcoupon\s+code/i,
-  /\bcoupons?\b/i,
-  /\d+%\s+off\b/i,
-  /\bdeals?\s+(for|of|in)\b/i,
-  /\bsave\s+(up\s+to\s+)?\$/i,
-  /\bdiscount\s+code/i,
-  /\bgift\s+cards?\s+\$/i,
-  /\bpromo\s+codes?\b/i,
-];
-
-function isPromoSpam(article: Article): boolean {
-  const text = `${article.title} ${article.description}`;
-  return PROMO_PATTERNS.some(p => p.test(text));
-}
-
 interface CacheEntry {
   data: { articles: Article[]; error?: string };
   timestamp: number;
@@ -154,11 +137,10 @@ export async function GET(request: Request) {
       articleCount: result.articles.length,
     }));
 
-    // Combine all articles, filter promo spam, deduplicate by URL
+    // Combine all articles and deduplicate by URL
     const seenUrls = new Map<string, Article>();
     for (const { result } of results) {
       for (const article of result.articles) {
-        if (isPromoSpam(article)) continue;
         if (!seenUrls.has(article.link)) {
           seenUrls.set(article.link, article);
         }

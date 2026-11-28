@@ -210,6 +210,14 @@ function parseRssXml(xml: string): RSSFeed {
         item.image = (imageMatch[1] || imageMatch[2] || '').trim();
       }
 
+      // Extract categories (plain text or CDATA-wrapped, e.g. <![CDATA[Deals]]>)
+      const categoryMatches = [...itemXml.matchAll(/<category[^>]*>([\s\S]*?)<\/category>/gi)];
+      if (categoryMatches.length > 0) {
+        item.categories = categoryMatches
+          .map(m => stripHtml(m[1].replace(/^<!\[CDATA\[|\]\]>$/g, '')))
+          .filter(Boolean);
+      }
+
       items.push(item);
     }
   }
@@ -217,6 +225,32 @@ function parseRssXml(xml: string): RSSFeed {
   return {
     items,
   };
+}
+
+// Category labels that mark an item as a deal or coupon post rather than news. Only the
+// last "/"-separated segment is compared, so "Gear / Deals" matches but
+// "Black Friday and Cyber Monday (Shopping)" does not.
+const PROMO_CATEGORIES = /^(deals?|coupons?)$/i;
+
+// Title patterns for deal roundups and coupon posts in feeds without such a category.
+// Only the title is checked: matching the description dropped news stories that merely
+// mentioned "deals in place" or "a big deal for".
+const PROMO_TITLE_PATTERNS = [
+  /\b(?:promo(?:tional)?|coupon|discount)\s+codes?\b/i,
+  /\bcoupons?\b/i,
+  /\d+%\s+off\b/i,
+  /\$\d+\s+off\b/i,
+  /\bsave\s+(up\s+to\s+)?\$/i,
+  /\bgift\s+cards?\s+\$/i,
+  /\b(?:best(?! buy)|biggest|top|greatest)\b[^.!?]{0,60}\bdeals\b/i,
+  /\bdeals?\s+to\s+shop\b/i,
+];
+
+function isPromoItem(title: string, categories: string[] = []): boolean {
+  if (categories.some(c => PROMO_CATEGORIES.test(c.split('/').pop()!.trim()))) {
+    return true;
+  }
+  return PROMO_TITLE_PATTERNS.some(p => p.test(title));
 }
 
 export async function parseRssFeed(xml: string, source: NewsSource): Promise<Article[]> {
@@ -227,6 +261,7 @@ export async function parseRssFeed(xml: string, source: NewsSource): Promise<Art
     if (!item.title || !item.link) continue;
 
     const title = stripHtml(item.title);
+    if (isPromoItem(title, item.categories)) continue;
     const description = item.description
       ? (() => {
           const stripped = stripHtml(item.description);

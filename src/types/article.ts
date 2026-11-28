@@ -36,6 +36,7 @@ export interface RSSItem {
   'media:thumbnail'?: string;
   'content:encoded'?: string;
   image?: string;
+  categories?: string[];
 }
 
 export interface RSSFeed {
