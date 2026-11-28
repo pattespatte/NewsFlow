@@ -4,6 +4,8 @@ export interface NewsSource {
   url: string;
   color: string;
   bgColor: string;
+  // Extra registrable domains this source's articles live on, when they differ from the feed's
+  linkDomains?: string[];
 }
 
 export interface Article {
