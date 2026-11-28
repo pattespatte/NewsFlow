@@ -28,7 +28,7 @@ There is no test suite. A change is verified by a clean lint, a clean type check
 - `src/components/SourceCarousel.tsx` shows one source per horizontal slide and keeps the active source in sync with the tabs and the `?source=` URL parameter.
 - `src/app/api/` is server-only. `rss/route.ts` fetches feeds behind a 5-minute in-memory cache. `og-image/route.ts` scrapes `og:image` tags from article pages. It is reachable by anyone, so it only fetches URLs that pass `isAllowedArticleUrl` in `src/lib/og-image.ts`: article domains derived from the feed URLs plus each source's `linkDomains`. Never make it fetch an arbitrary URL.
 - `src/lib/sources.ts` holds `NEWS_SOURCES`, the single list of feeds. Source ids appear in `?source=` URLs and in localStorage, so treat them as stable and never rename one. Set `linkDomains` when a feed serves articles from a different domain than its feed URL, for example `bbc.co.uk` for a feed on `feeds.bbci.co.uk`.
-- `src/lib/rss.ts` parses feed XML with regex, with no parser dependency, and applies per-source image URL fixes.
+- `src/lib/rss.ts` parses feed XML with regex, with no parser dependency, applies per-source image URL fixes, and drops deal and coupon posts: items whose last category label is `Deals` or `Coupons` (Wired tags its roundups `Gear / Deals`) or whose title matches a promo pattern. It matches titles only, because matching descriptions also dropped news stories that merely mentioned deals.
 - `src/lib/constants.ts` holds tunables (`RSS_CONSTANTS`), `API_URL` and the localStorage key names. Shared types live in `src/types/article.ts`.
 - `public/sw.js` is the service worker. It must stay network-only for `/api/`, because caching API responses there previously fought the localStorage cache and made the page flicker. Bump `CACHE_NAME` whenever its caching behavior changes.
 
@@ -46,6 +46,7 @@ The same push runs `.github/workflows/deploy.yml`, which deletes `src/app/api` a
 
 - Imports use the `@/` alias for `src/`.
 - Styling is Tailwind utility classes over theme tokens such as `bg-background` and `text-muted-foreground`, all defined in `src/app/globals.css`, which loads `tailwind.config.ts` through `@config` for the `tailwindcss-animate` plugin behind the `animate-in` and `animate-out` classes. If `animate-*` classes stop producing CSS, check that `@config` line first.
+- Tailwind's `group-hover:` applies to any hovered `.group` ancestor, not the nearest one, so a plain `group` class on a wrapper around components that use `group` themselves makes all of them react to one hover. Use a named group for the wrapper instead, as `SourceCarousel.tsx` does with `group/carousel`.
 - shadcn/ui primitives live in `src/components/ui/` and are configured in `components.json`.
 - Avoid adding dependencies.
 - Commit messages follow `type(scope): lowercase description`, for example `feat(sources): add Axios news source`.
