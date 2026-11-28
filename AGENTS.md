@@ -1,0 +1,58 @@
+# NewsFlow
+
+Guidance for AI coding agents working in this repository.
+
+## Overview
+
+NewsFlow is an RSS reader web app: one client-rendered page that shows articles from a hardcoded list of news feeds, with source tabs, search, bookmarks and PWA support. There is no database, no auth and no user accounts.
+
+Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui and next-themes. The package manager is Bun.
+
+## Commands
+
+| Task | Command | Notes |
+| --- | --- | --- |
+| Install | `bun install` | After a fresh clone or when dependencies change. Rewrites the tracked `bun.lockb`, so commit that with the dependency change. |
+| Dev server | `bun run dev` | http://localhost:3000. Output is also written to `dev.log`. |
+| Type check | `bunx tsc --noEmit` | Required. The build skips type checking (`typescript.ignoreBuildErrors` in `next.config.ts`). |
+| Build | `bun run build` | Produces a standalone server in `.next/standalone/`. |
+| Serve the build | `bun run start` | Runs `.next/standalone/server.js` with Bun. |
+| Lint | `bun run lint` | Broken. ESLint 10 needs an `eslint.config.*` file and the repo has none. |
+
+There is no test suite. A change is verified by a clean type check, a passing build and checking the behavior in a browser. To inspect one feed without the UI, run `curl 'localhost:3000/api/rss?source=<sourceId>'`.
+
+## Architecture
+
+- `src/app/page.tsx` is a `'use client'` component that owns all app state with plain hooks. There is no state library.
+- On load the page shows articles cached in localStorage, then calls `GET /api/rss?source=<id>` for every feed (in batches of six, rendered as they arrive), then `POST /api/og-image` to fill in missing images.
+- `src/components/SourceCarousel.tsx` shows one source per horizontal slide and keeps the active source in sync with the tabs and the `?source=` URL parameter.
+- `src/app/api/` is server-only. `rss/route.ts` fetches feeds behind a 5-minute in-memory cache. `og-image/route.ts` scrapes `og:image` tags from article pages.
+- `src/lib/sources.ts` holds `NEWS_SOURCES`, the single list of feeds. Source ids appear in `?source=` URLs and in localStorage, so treat them as stable and never rename one.
+- `src/lib/rss.ts` parses feed XML with regex, with no parser dependency, and applies per-source image URL fixes.
+- `src/lib/constants.ts` holds tunables (`RSS_CONSTANTS`), `API_URL` and the localStorage key names. Shared types live in `src/types/article.ts`.
+- `public/sw.js` is the service worker. It must stay network-only for `/api/`, because caching API responses there previously fought the localStorage cache and made the page flicker. Bump `CACHE_NAME` whenever its caching behavior changes.
+
+## Deployment
+
+Production is https://newsflow-rss-reader.vercel.app, deployed by Vercel from `main` on every push. `main` is the only branch, so every push goes live.
+
+The same push runs `.github/workflows/deploy.yml`, which deletes `src/app/api` and builds a static export for GitHub Pages with `GITHUB_PAGES=true`. That site only redirects to Vercel. Three rules follow:
+
+- Client code must never import from `src/app/api`.
+- The workflow's `rm -rf src/app/api` is for the CI checkout only. Never run it locally.
+- The `/NewsFlow` base path is hardcoded in both `next.config.ts` and `src/app/layout.tsx`. Change them together.
+
+## Conventions
+
+- Imports use the `@/` alias for `src/`.
+- Styling is Tailwind utility classes over theme tokens such as `bg-background` and `text-muted-foreground`, all defined in `src/app/globals.css`. `tailwind.config.ts` is not loaded, so its `tailwindcss-animate` plugin is inactive and the `animate-in` classes in components do nothing.
+- shadcn/ui primitives live in `src/components/ui/` and are configured in `components.json`.
+- Avoid adding dependencies.
+- Commit messages follow `type(scope): lowercase description`, for example `feat(sources): add Axios news source`.
+- The repository is public, so never commit secrets or personal notes. `temp/`, `.claude/` and the personal `.deployment-reference.md` are already gitignored.
+
+## Documentation
+
+`README.md` is partly out of date. It describes "Load more" pagination and a file tree that predate `SourceCarousel`, `SourceFilter`, `src/lib/cache.ts` and `api/og-image`. Treat `src/` as the source of truth.
+
+Update this file whenever one of the commands, architectural facts or conventions above changes.
