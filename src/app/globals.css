@@ -2,6 +2,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Tailwind 4 ignores tailwind.config.ts unless told to load it. It holds the
+   tailwindcss-animate plugin, which provides the animate-in/out classes. */
+@config "../../tailwind.config.ts";
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
