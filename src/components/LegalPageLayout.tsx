@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 interface LegalPageLayoutProps {
   title: string;
   children: React.ReactNode;
@@ -23,9 +25,9 @@ export function LegalPageLayout({ title, children, lastUpdated }: LegalPageLayou
 
       <footer className="border-t py-4 mt-8 bg-muted/30">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <a href="/" className="hover:underline">
+          <Link href="/" className="hover:underline">
             ← Back to NewsFlow
-          </a>
+          </Link>
         </div>
       </footer>
     </div>

@@ -12,7 +12,7 @@ interface SourceFilterProps {
   onSetAll: (disabled: boolean) => void;
 }
 
-export function SourceFilter({ disabledSources, onToggleSource, onSetAll }: SourceFilterProps) {
+export function SourceFilter({ disabledSources, onSetAll }: SourceFilterProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const disabledCount = disabledSources.size;

@@ -59,7 +59,7 @@ export default function TermsPage() {
         <div>
           <h2 className="text-xl font-semibold mb-2">6. Disclaimer of Warranties</h2>
           <p className="text-muted-foreground">
-            This service is provided "as is" without warranties of any kind. We do not guarantee availability,
+            This service is provided &quot;as is&quot; without warranties of any kind. We do not guarantee availability,
             accuracy, or completeness of content. Article links may expire or become unavailable.
           </p>
         </div>

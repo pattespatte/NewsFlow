@@ -24,7 +24,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold mb-2">2. Local Storage Only</h2>
           <p className="text-muted-foreground">
             The only data stored by NewsFlow is your saved article bookmarks, which are stored <strong>locally
-            on your device</strong> using your browser's localStorage. This means:
+            on your device</strong> using your browser&apos;s localStorage. This means:
           </p>
           <ul className="list-disc pl-6 text-muted-foreground space-y-1 mt-2">
             <li>Bookmarks never leave your device</li>
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold mb-2">4. Third-Party Content</h2>
           <p className="text-muted-foreground">
             NewsFlow displays article previews and links to external news sources. When you click on an article,
-            you leave NewsFlow and visit the original publisher's website. Those publishers have their own
+            you leave NewsFlow and visit the original publisher&apos;s website. Those publishers have their own
             privacy policies which we encourage you to review.
           </p>
         </div>
@@ -54,13 +54,13 @@ export default function PrivacyPage() {
         <div>
           <h2 className="text-xl font-semibold mb-2">5. Images and Media</h2>
           <p className="text-muted-foreground">
-            Article thumbnails and images are loaded directly from the original publishers' servers. We do not
+            Article thumbnails and images are loaded directly from the original publishers&apos; servers. We do not
             proxy or cache these images.
           </p>
         </div>
 
         <div>
-          <h2 className="text-xl font-semibold mb-2">6. Children's Privacy</h2>
+          <h2 className="text-xl font-semibold mb-2">6. Children&apos;s Privacy</h2>
           <p className="text-muted-foreground">
             NewsFlow is not directed to children under 13. We do not knowingly collect information from children
             under 13.
@@ -70,9 +70,9 @@ export default function PrivacyPage() {
         <div>
           <h2 className="text-xl font-semibold mb-2">7. Your Rights</h2>
           <p className="text-muted-foreground">
-            Since we don't collect any personal data, there is no data for us to delete, export, or modify.
+            Since we don&apos;t collect any personal data, there is no data for us to delete, export, or modify.
             Your bookmarks are entirely under your control and can be removed at any time by clearing your
-            browser's local storage or using the bookmark feature in the app.
+            browser&apos;s local storage or using the bookmark feature in the app.
           </p>
         </div>
 

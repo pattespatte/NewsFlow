@@ -1,5 +1,9 @@
 'use client';
 
+// State is hydrated from the URL and localStorage in mount effects so the server
+// render never depends on browser storage (avoids hydration mismatches).
+/* eslint-disable react-hooks/set-state-in-effect */
+
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { Header } from '@/components/Header';
@@ -95,6 +99,50 @@ export default function Home() {
     localStorage.setItem(STORAGE_KEYS.DISABLED_SOURCES, JSON.stringify([...disabledSources]));
   }, [disabledSources]);
 
+  // Fetch og:images for articles that lack them (sources like Al Jazeera don't include images in RSS)
+  const enrichArticleImages = useCallback(async (
+    currentArticles: Article[],
+    updatedTime: string,
+    timings: SourceTiming[],
+  ) => {
+    const articlesNeedingImages = currentArticles.filter(a => !a.imageUrl);
+    if (articlesNeedingImages.length === 0) return;
+
+    // Process in batches of 10
+    const BATCH_SIZE = 10;
+    let enrichedArticles = [...currentArticles];
+
+    for (let i = 0; i < articlesNeedingImages.length; i += BATCH_SIZE) {
+      const batch = articlesNeedingImages.slice(i, i + BATCH_SIZE);
+      const urls = batch.map(a => a.link);
+
+      try {
+        const res = await fetch(`${API_URL}/og-image`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urls }),
+        });
+        const { images } = await res.json();
+
+        let changed = false;
+        enrichedArticles = enrichedArticles.map(article => {
+          if (!article.imageUrl && images[article.link]) {
+            changed = true;
+            return { ...article, imageUrl: images[article.link] };
+          }
+          return article;
+        });
+
+        if (changed) {
+          setArticles([...enrichedArticles]);
+          setCachedArticles(enrichedArticles, updatedTime, timings);
+        }
+      } catch {
+        // Silently ignore — images will show as placeholders
+      }
+    }
+  }, []);
+
   // Fetch articles progressively — batch sources, show results as each batch completes
   const fetchArticlesProgressively = useCallback(async () => {
     const BATCH_SIZE = 6;
@@ -161,51 +209,8 @@ export default function Home() {
 
     // Enrich articles missing images (Al Jazeera, Guardian, Deutsche Welle)
     enrichArticleImages(final, now, allTimings);
-  }, []);
+  }, [enrichArticleImages]);
 
-  // Fetch og:images for articles that lack them (sources like Al Jazeera don't include images in RSS)
-  const enrichArticleImages = useCallback(async (
-    currentArticles: Article[],
-    updatedTime: string,
-    timings: SourceTiming[],
-  ) => {
-    const articlesNeedingImages = currentArticles.filter(a => !a.imageUrl);
-    if (articlesNeedingImages.length === 0) return;
-
-    // Process in batches of 10
-    const BATCH_SIZE = 10;
-    let enrichedArticles = [...currentArticles];
-
-    for (let i = 0; i < articlesNeedingImages.length; i += BATCH_SIZE) {
-      const batch = articlesNeedingImages.slice(i, i + BATCH_SIZE);
-      const urls = batch.map(a => a.link);
-
-      try {
-        const res = await fetch(`${API_URL}/og-image`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ urls }),
-        });
-        const { images } = await res.json();
-
-        let changed = false;
-        enrichedArticles = enrichedArticles.map(article => {
-          if (!article.imageUrl && images[article.link]) {
-            changed = true;
-            return { ...article, imageUrl: images[article.link] };
-          }
-          return article;
-        });
-
-        if (changed) {
-          setArticles([...enrichedArticles]);
-          setCachedArticles(enrichedArticles, updatedTime, timings);
-        }
-      } catch {
-        // Silently ignore — images will show as placeholders
-      }
-    }
-  }, []);
 
   // On mount: show cached articles instantly, then fetch fresh in background
   useEffect(() => {
@@ -390,7 +395,7 @@ export default function Home() {
               <div className="px-4 py-3 flex items-center justify-between border-b bg-muted/20 gap-4">
                 <p className="text-sm text-muted-foreground">
                   {searchQuery ? (
-                    <>Found <span className="font-medium text-foreground">{displayArticles.length}</span> articles for "{searchQuery}"</>
+                    <>Found <span className="font-medium text-foreground">{displayArticles.length}</span> articles for &quot;{searchQuery}&quot;</>
                   ) : (
                     <><span className="font-medium text-foreground">{activeSource === ALL_SOURCES_ID ? filteredArticles.length : filteredArticles.filter(a => a.source.id === activeSource).length}</span> articles</>
                   )}
